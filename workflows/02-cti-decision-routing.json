@@ -1,0 +1,41 @@
+{
+  "name": "02 - CTI Decision and Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cti-decision",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "name": "Webhook Decision",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json.body ?? $input.first().json;\nconst score = Number(d.risk_score ?? d.cti?.risk_score ?? 0);\nconst priority = score >= 70 ? \"P1-Critical\" : score >= 35 ? \"P2-High\" : \"P3-Low\";\nconst action = score >= 70 ? \"create_incident_and_escalate\" : score >= 35 ? \"create_case_for_review\" : \"log_and_monitor\";\nreturn [{ json: { alert_id: d.alert_id ?? `alert-${Date.now()}`, mitre_technique: d.mitre_technique ?? \"unknown\", ioc_type: d.ioc_type ?? \"unknown\", ioc_value: d.ioc_value ?? null, risk_score: score, priority, action } }];"
+      },
+      "name": "Score & Route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    }
+  ],
+  "connections": {
+    "Webhook Decision": {
+      "main": [
+        [
+          {
+            "node": "Score & Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {}
+}
