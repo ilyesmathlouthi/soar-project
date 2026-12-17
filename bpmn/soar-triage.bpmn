@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  targetNamespace="http://soar-project.local/bpmn">
+  <bpmn:process id="SoarAlertTriageProcess" name="SOAR Alert Ingest, CTI Enrichment and Triage" isExecutable="false">
+    <bpmn:startEvent id="Start_AlertIngest" name="Alerte reçue (Wazuh / Webhook)"/>
+    <bpmn:task id="Task_NormalizeIOC" name="Normaliser IOC &amp; MITRE ATT&amp;CK"/>
+    <bpmn:task id="Task_EnrichCTI" name="Enrichir CTI (OTX + 2e source)"/>
+    <bpmn:exclusiveGateway id="Gateway_RiskScore" name="Score de risque critique ?"/>
+    <bpmn:task id="Task_CreateIncident" name="Créer incident TheHive &amp; Escalader"/>
+    <bpmn:task id="Task_LogMonitor" name="Journaliser &amp; Surveiller"/>
+    <bpmn:endEvent id="End_TriageDone" name="Traitement terminé"/>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_AlertIngest" targetRef="Task_NormalizeIOC"/>
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_NormalizeIOC" targetRef="Task_EnrichCTI"/>
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_EnrichCTI" targetRef="Gateway_RiskScore"/>
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Gateway_RiskScore" targetRef="Task_CreateIncident"/>
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Gateway_RiskScore" targetRef="Task_LogMonitor"/>
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_CreateIncident" targetRef="End_TriageDone"/>
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Task_LogMonitor" targetRef="End_TriageDone"/>
+  </bpmn:process>
+</bpmn:definitions>
