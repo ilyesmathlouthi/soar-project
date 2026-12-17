@@ -15,17 +15,6 @@ services:
     volumes:
       - n8n_data:/home/node/.n8n
 
-  tracecat:
-    image: ghcr.io/tracecat/tracecat:latest
-    container_name: soar-tracecat
-    restart: unless-stopped
-    ports:
-      - "8000:8000"
-    environment:
-      - OPENAI_API_KEY=${TRACECAT_LLM_API_KEY:-}
-    volumes:
-      - tracecat_data:/var/lib/tracecat
-
 volumes:
   n8n_data:
   tracecat_data:
