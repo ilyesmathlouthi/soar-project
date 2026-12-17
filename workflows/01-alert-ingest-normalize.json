@@ -1,0 +1,60 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "alert-ingest",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d57fe977-9fea-4145-98b9-511abcefcd06",
+      "name": "Webhook",
+      "webhookId": "e32a7866-e64c-43a5-a77a-f990302b2712"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body ?? $input.first().json;\nconst rawIoc = payload.ioc ?? payload.src_ip ?? payload.ip ?? payload.domain ?? payload.hash ?? null;\nconst trimmed = typeof rawIoc === \"string\" ? rawIoc.trim() : rawIoc;\n\nlet iocType = payload.ioc_type ?? \"unknown\";\nif (!payload.ioc_type && typeof trimmed === \"string\") {\n  if (/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(trimmed)) iocType = \"ip\";\n  else if (/^[a-f0-9]{32}$|^[a-f0-9]{40}$|^[a-f0-9]{64}$/i.test(trimmed)) iocType = \"hash\";\n  else if (trimmed.includes(\".\")) iocType = \"domain\";\n}\n\nreturn [{\n  json: {\n    alert_id: payload.alert_id ?? `alert-${Date.now()}`,\n    mitre_technique: payload.mitre_technique ?? \"unknown\",\n    ioc_type: iocType,\n    ioc_value: trimmed,\n    raw: payload\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "999232f3-7df5-4ba7-ab6f-cf7a9c756982",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "eebd2bfd-89b7-4ee4-bd1d-bd1081c03443",
+  "meta": {
+    "instanceId": "ddd4837431f02e6270aec5f033c4eaa4c39ba454960ae9ab47958fb323c375ed"
+  },
+  "nodeGroups": [],
+  "id": "3jRaxVBfovXGSLlH",
+  "tags": []
+}
