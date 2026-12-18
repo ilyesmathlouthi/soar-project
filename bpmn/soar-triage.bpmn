@@ -7,6 +7,7 @@
     <bpmn:task id="Task_EnrichCTI" name="Enrichir CTI (OTX + 2e source)"/>
     <bpmn:exclusiveGateway id="Gateway_RiskScore" name="Score de risque critique ?"/>
     <bpmn:task id="Task_CreateIncident" name="Créer incident TheHive &amp; Escalader"/>
+    <bpmn:task id="Task_TracecatReview" name="Tracecat LLM &amp; Human-in-the-Loop"/>
     <bpmn:task id="Task_LogMonitor" name="Journaliser &amp; Surveiller"/>
     <bpmn:endEvent id="End_TriageDone" name="Traitement terminé"/>
     <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_AlertIngest" targetRef="Task_NormalizeIOC"/>
