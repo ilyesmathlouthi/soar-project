@@ -1,0 +1,17 @@
+{
+  "alert_id": "sim-t1059-001",
+  "mitre_technique": "T1059",
+  "ioc": {
+    "type": "hash",
+    "value": "e3b0c44298fc1c149afbf4c8996fb924"
+  },
+  "cti_enrichment": {
+    "otx_pulses": 3,
+    "abuseipdb_score": 85
+  },
+  "tracecat_policy": {
+    "llm_summary_required": true,
+    "human_in_the_loop": true,
+    "target_incident_system": "thehive"
+  }
+}
