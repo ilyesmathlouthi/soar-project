@@ -5,26 +5,107 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "cti-decision",
-        "responseMode": "lastNode",
         "options": {}
       },
-      "name": "Webhook Decision",
       "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [240, 300]
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1333b140-c148-4978-856b-b3a8563b277d",
+      "name": "Webhook",
+      "webhookId": "560f84ea-72ed-407f-a434-c7e71564ac78"
     },
     {
       "parameters": {
-        "jsCode": "const d = $input.first().json.body ?? $input.first().json;\nconst score = Number(d.risk_score ?? d.cti?.risk_score ?? 0);\nconst priority = score >= 70 ? \"P1-Critical\" : score >= 35 ? \"P2-High\" : \"P3-Low\";\nconst action = score >= 70 ? \"create_incident_and_escalate\" : score >= 35 ? \"create_case_for_review\" : \"log_and_monitor\";\nreturn [{ json: { alert_id: d.alert_id ?? `alert-${Date.now()}`, mitre_technique: d.mitre_technique ?? \"unknown\", ioc_type: d.ioc_type ?? \"unknown\", ioc_value: d.ioc_value ?? null, risk_score: score, priority, action } }];"
+        "jsCode": "const items = $input.all();\nreturn items.map((item) => {\n  const data = item.json.body ?? item.json;\n  const score = Number(data.risk_score ?? data.score ?? 0);\n  const otxPulses = Number(data.otx_pulses ?? 0);\n  const abuseScore = Number(data.abuse_confidence_score ?? 0);\n\n  let decision = \"auto_close\";\n  let requires_hitl = false;\n  let route = \"archive\";\n\n  if (score >= 80 || abuseScore >= 85 || otxPulses >= 5) {\n    decision = \"escalate_critical\";\n    requires_hitl = true;\n    route = \"hitl_approval_isolation\";\n  } else if (score >= 45 || abuseScore >= 40 || otxPulses >= 1) {\n    decision = \"hitl_review\";\n    requires_hitl = true;\n    route = \"soc_queue\";\n  }\n\n  return {\n    json: {\n      ...data,\n      risk_score: score,\n      decision,\n      requires_hitl,\n      route,\n      decided_at: new Date().toISOString()\n    }\n  };\n});"
       },
-      "name": "Score & Route",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [480, 300]
+      "position": [
+        224,
+        0
+      ],
+      "id": "55b16c9f-2e18-401a-81fd-60412d14713a",
+      "name": "Score & Route"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "6a160c05-2d9e-45e1-9add-6df4ad88d2a9",
+              "leftValue": "={{ $json.requires_hitl }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "893bc981-18f3-40ac-ab5f-d869269a3f44",
+      "name": "HITL Required"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.3,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "5f1cebc0-dcf0-4289-af28-43c1ad2db934",
+      "name": "Wait",
+      "webhookId": "a1f152ac-4a4c-4e59-b9fc-d82783894e63"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => ({\n  json: {\n    ...item.json,\n    status: \"containment_queued\",\n    approved_at: new Date().toISOString(),\n  },\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "539d2212-f7a4-439f-9b6d-981dac5139d4",
+      "name": "Execute Containment / Routing"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => ({\n  json: {\n    ...item.json,\n    status: \"archived_auto_close\",\n  },\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        96
+      ],
+      "id": "d29a47e7-09bf-4603-bb28-f21bbee7039a",
+      "name": "Auto Close / Archive"
     }
   ],
+  "pinData": {},
   "connections": {
-    "Webhook Decision": {
+    "Webhook": {
       "main": [
         [
           {
@@ -34,8 +115,58 @@
           }
         ]
       ]
+    },
+    "Score & Route": {
+      "main": [
+        [
+          {
+            "node": "HITL Required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HITL Required": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Auto Close / Archive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Execute Containment / Routing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": false,
-  "settings": {}
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "293651f6-994a-457c-a85d-d9682305e785",
+  "meta": {
+    "instanceId": "ddd4837431f02e6270aec5f033c4eaa4c39ba454960ae9ab47958fb323c375ed"
+  },
+  "nodeGroups": [],
+  "id": "jXtgL7cKD603VJhA",
+  "tags": []
 }
