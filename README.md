@@ -13,3 +13,10 @@
 
 ## Sécurité
 - Copier `.env.example` vers `.env` en local ; ne jamais committer `.env` ni de clés API.
+## Preuves & Livrables
+- Workflows : `workflows/01-alert-ingest-normalize.json`, `workflows/02-cti-decision-routing.json`, `workflows/03-tracecat-ai-hitl.json`
+- BPMN & architecture : `bpmn/soar-triage.bpmn`, `docs/bpmn-patterns.md`, `docs/architecture.md`
+- Traces : `traces/scenarios-run.log`
+- Captures d'exécution :
+  - ![01 - Alert Ingest](docs/01-Alert%20ingest.png)
+  - ![02 - CTI & HITL](docs/02-cti.png)
