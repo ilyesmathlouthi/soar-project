@@ -1,0 +1,12 @@
+{
+  "name": "03-tracecat-ai-hitl",
+  "engine": "tracecat",
+  "version": "1.0.0",
+  "trigger": "webhook_from_n8n_high_risk",
+  "steps": [
+    {"id": "ingest_context", "type": "transform", "input": "docs/examples/tracecat-triage-payload.json"},
+    {"id": "llm_triage", "type": "ai_analysis", "purpose": "summarize_cti_and_mitre_context", "advisory_only": true},
+    {"id": "hitl_gate", "type": "human_approval", "required_before_impact": true, "timeout_minutes": 30},
+    {"id": "thehive_action", "type": "case_update", "on_approved": "escalate_and_contain", "on_rejected": "close_false_positive"}
+  ]
+}
