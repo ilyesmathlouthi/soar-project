@@ -29,3 +29,14 @@
 - **Tracecat / HITL :** `workflows/03-tracecat-ai-hitl.json` documente le contrat/porte HITL (pas de moteur Tracecat complet déployé dans cette VM).
 - **EDR / Wazuh :** agent `000 (Active/Local)` uniquement (pas d'agent hôte distant déployé ; ingestion webhook/labo).
 - **Traces :** voir `traces/scenarios-run.log` et `traces/scenarios-detail.log`.
+
+## Matrice de conformité cahier des charges
+| Exigence | Statut | Preuve dans le dépôt |
+| --- | --- | --- |
+| EDR / SIEM (Wazuh) | Partiel (agent local `000`, pas d'agent distant) | `README.md`, `traces/e2e-check.log` |
+| SOAR classique (2 workflows + BPMN) | OK | `workflows/01-*.json`, `workflows/02-*.json`, `bpmn/*.bpmn`, `docs/bpmn-patterns.md` |
+| SOAR IA / HITL (Tracecat) | Contrat / stub documenté | `workflows/03-tracecat-ai-hitl.json`, `docs/examples/tracecat-triage-payload.json` |
+| CTI (OTX + 2e source) | OK | `workflows/01-alert-ingest-normalize.json` (OTX + AbuseIPDB) |
+| Incidents | OK | `workflows/01-alert-ingest-normalize.json` (TheHive), `docs/01-Alert ingest.png` |
+| 3 scénarios MITRE + traces | OK | `T1110`, `T1059`, `T1071` dans `docs/scenarios.md` & `traces/scenarios-*.log` |
+| Reproductibilité Docker Compose | OK | `compose/docker-compose.yml`, `.env.example` |
