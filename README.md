@@ -22,3 +22,10 @@
   - ![02 - CTI & HITL](docs/02-cti.png)
 
 - Note Wazuh : les tentatives de reconnexion vers `wazuh.indexer:9200` dans les logs sont attendues dans cette stack allégée (pas d'indexeur dédié déployé ; le flux SOAR repose sur `n8n` et `TheHive`).
+
+## Périmètre & transparence (conformité cahier des charges)
+- **BPMN 2.0 :** `bpmn/soar-triage.bpmn` (vue globale), `bpmn/01-alert-ingest.bpmn` et `bpmn/02-cti-hitl.bpmn` ; patterns détaillés dans `docs/bpmn-patterns.md`.
+- **CTI :** double source confirmée dans `workflows/01-alert-ingest-normalize.json` (AlienVault OTX + AbuseIPDB) avec création d'alerte TheHive.
+- **Tracecat / HITL :** `workflows/03-tracecat-ai-hitl.json` documente le contrat/porte HITL (pas de moteur Tracecat complet déployé dans cette VM).
+- **EDR / Wazuh :** agent `000 (Active/Local)` uniquement (pas d'agent hôte distant déployé ; ingestion webhook/labo).
+- **Traces :** voir `traces/scenarios-run.log` et `traces/scenarios-detail.log`.

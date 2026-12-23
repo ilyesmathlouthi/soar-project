@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Defs_02" targetNamespace="http://soar.local/bpmn/02">
+  <process id="Process_02_CTI_HITL" isExecutable="false">
+    <startEvent id="Start_02" name="Score & Route"/>
+    <exclusiveGateway id="Gw_HITL" name="HITL Required?"/>
+    <userTask id="Task_Human_Approval" name="Human Approval (Tracecat / n8n)"/>
+    <task id="Task_Containment" name="Execute Containment / Routing"/>
+    <task id="Task_Auto_Close" name="Auto Close / Archive"/>
+    <endEvent id="End_02" name="Routed"/>
+    <sequenceFlow id="G1" sourceRef="Start_02" targetRef="Gw_HITL"/>
+    <sequenceFlow id="G2" sourceRef="Gw_HITL" targetRef="Task_Human_Approval"/>
+    <sequenceFlow id="G3" sourceRef="Task_Human_Approval" targetRef="Task_Containment"/>
+    <sequenceFlow id="G4" sourceRef="Gw_HITL" targetRef="Task_Auto_Close"/>
+    <sequenceFlow id="G5" sourceRef="Task_Containment" targetRef="End_02"/>
+    <sequenceFlow id="G6" sourceRef="Task_Auto_Close" targetRef="End_02"/>
+  </process>
+</definitions>

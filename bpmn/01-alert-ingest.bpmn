@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Defs_01" targetNamespace="http://soar.local/bpmn/01">
+  <process id="Process_01_Alert_Ingest" isExecutable="false">
+    <startEvent id="Start_01" name="Webhook / Alert Ingest"/>
+    <task id="Task_Normalize" name="Normalize IOC"/>
+    <task id="Task_Enrich_CTI" name="CTI Enrichment (OTX + AbuseIPDB)"/>
+    <task id="Task_TheHive" name="Create TheHive Alert"/>
+    <endEvent id="End_01" name="Ingested"/>
+    <sequenceFlow id="F1" sourceRef="Start_01" targetRef="Task_Normalize"/>
+    <sequenceFlow id="F2" sourceRef="Task_Normalize" targetRef="Task_Enrich_CTI"/>
+    <sequenceFlow id="F3" sourceRef="Task_Enrich_CTI" targetRef="Task_TheHive"/>
+    <sequenceFlow id="F4" sourceRef="Task_TheHive" targetRef="End_01"/>
+  </process>
+</definitions>
