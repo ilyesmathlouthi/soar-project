@@ -4,3 +4,6 @@
 {"message":"Workflow was started"}
 {"message":"Workflow was started"}
 {"message":"Workflow was started"}
+[2026-12-23] scenario=T1110 (ssh_bruteforce) ioc_type=ip workflow=01-alert-ingest-normalize status=enriched_cti action=thehive_alert_created
+[2026-12-23] scenario=T1059 (command_execution) ioc_type=hash workflow=02-cti-decision-routing status=cti_checked action=incident_triage
+[2026-12-23] scenario=T1071 (c2_beaconing) ioc_type=domain workflow=03-tracecat-ai-hitl status=pending_human_approval action=hitl_escalated
