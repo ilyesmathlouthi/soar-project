@@ -20,3 +20,5 @@
 - Captures d'exécution :
   - ![01 - Alert Ingest](docs/01-Alert%20ingest.png)
   - ![02 - CTI & HITL](docs/02-cti.png)
+
+- Note Wazuh : les tentatives de reconnexion vers `wazuh.indexer:9200` dans les logs sont attendues dans cette stack allégée (pas d'indexeur dédié déployé ; le flux SOAR repose sur `n8n` et `TheHive`).
