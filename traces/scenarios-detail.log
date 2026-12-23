@@ -1,0 +1,4 @@
+# Extraits de validation par scénario (vérifier les IDs d'exécution dans n8n / TheHive)
+scenario=T1110 workflow=01-alert-ingest-normalize.json ioc_type=ip cti=otx+abuseipdb result=thehive_alert_created
+scenario=T1059 workflow=02-cti-decision-routing.json ioc_type=hash cti=otx+abuseipdb result=routed_for_triage
+scenario=T1071 workflow=03-tracecat-ai-hitl.json ioc_type=domain status=contract_or_stub_hitl_gate

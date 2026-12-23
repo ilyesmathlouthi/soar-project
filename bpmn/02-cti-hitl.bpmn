@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Defs_02" targetNamespace="http://soar.local/bpmn/02">
   <process id="Process_02_CTI_HITL" isExecutable="false">
-    <startEvent id="Start_02" name="Score & Route"/>
+    <startEvent id="Start_02" name="Score &amp; Route"/>
     <exclusiveGateway id="Gw_HITL" name="HITL Required?"/>
     <userTask id="Task_Human_Approval" name="Human Approval (Tracecat / n8n)"/>
     <task id="Task_Containment" name="Execute Containment / Routing"/>
