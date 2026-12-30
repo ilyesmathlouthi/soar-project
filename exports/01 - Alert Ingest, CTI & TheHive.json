@@ -1,0 +1,196 @@
+{
+  "name": "01 - Alert Ingest, CTI & TheHive",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "alert-ingest",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d57fe977-9fea-4145-98b9-511abcefcd06",
+      "name": "Webhook",
+      "webhookId": "e32a7866-e64c-43a5-a77a-f990302b2712"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body ?? $input.first().json;\nconst data = payload.data ?? {};\n\nconst rawIoc =\n  payload.ioc ??\n  data.srcip ??\n  data.src_ip ??\n  payload.src_ip ??\n  payload.ip ??\n  data.domain ??\n  payload.domain ??\n  data.hash ??\n  payload.hash ??\n  null;\n\nconst trimmed = typeof rawIoc === \"string\" ? rawIoc.trim() : rawIoc;\n\nlet iocType = payload.ioc_type ?? \"unknown\";\nif (!payload.ioc_type && typeof trimmed === \"string\" && trimmed.length > 0) {\n  if (/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(trimmed)) iocType = \"ip\";\n  else if (/^[a-f0-9]{32}$|^[a-f0-9]{40}$|^[a-f0-9]{64}$/i.test(trimmed)) iocType = \"hash\";\n  else if (trimmed.includes(\".\")) iocType = \"domain\";\n}\n\nconst mitreIds = payload.rule?.mitre?.id;\nconst mitreTechnique = Array.isArray(mitreIds) && mitreIds.length ? mitreIds[0] : \"unknown\";\n\nreturn [\n  {\n    json: {\n      alert_id: `alert-${Date.now()}`,\n      mitre_technique: mitreTechnique,\n      ioc_type: iocType,\n      ioc_value: trimmed || null,\n      raw: payload,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "999232f3-7df5-4ba7-ab6f-cf7a9c756982",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.ioc_type === 'domain' ? 'https://otx.alienvault.com/api/v1/indicators/domain/' + $json.ioc_value + '/general' : 'https://otx.alienvault.com/api/v1/indicators/IPv4/' + $json.ioc_value + '/general' }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "c7f98582-f08f-4501-8f44-ac0d084f012d",
+      "name": "OTX Enrichment",
+      "retryOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://api.abuseipdb.com/api/v2/check",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ipAddress",
+              "value": "=={{ $('Code in JavaScript').item.json.ioc_type === 'IPv4' ? $('Code in JavaScript').item.json.ioc_value : '8.8.8.8' }}"
+            },
+            {
+              "name": "maxAgeInDays",
+              "value": "90"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "95d4d8aa-eeba-4049-8ebd-b1a5c2f7f822",
+      "name": "AbuseIPDB Check",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const jsItem = $(\"Code in JavaScript\").first()?.json ?? {};\nconst otxItem = $(\"OTX Enrichment\").first()?.json ?? {};\nconst raw = jsItem.raw ?? otxItem.raw ?? otxItem.body ?? {};\nconst data = raw.data ?? {};\n\nconst iocValue =\n  jsItem.ioc_value ??\n  otxItem.indicator ??\n  data.srcip ??\n  data.src_ip ??\n  raw.srcip ??\n  null;\n\nconst rawType = jsItem.ioc_type ?? otxItem.type ?? null;\nconst isIpv4 = typeof iocValue === \"string\" && /^\\d{1,3}(\\.\\d{1,3}){3}$/.test(iocValue.trim());\nconst iocType = rawType === \"IPv4\" || rawType === \"ip\" || isIpv4 ? \"ip\" : (rawType || \"other\");\n\nconst observables = iocValue\n  ? [{ dataType: iocType === \"ip\" ? \"ip\" : \"other\", data: String(iocValue).trim() }]\n  : [];\n\nconst mitreTechnique =\n  jsItem.mitre_technique ??\n  (Array.isArray(raw.rule?.mitre?.id) ? raw.rule.mitre.id[0] : null) ??\n  \"unknown\";\n\nconst alertId = jsItem.alert_id ?? raw.id ?? `alert-${Date.now()}`;\nconst ruleId = raw.rule?.id ?? \"n/a\";\nconst ruleDesc = raw.rule?.description ?? \"\";\n\nconst title = ruleDesc ? `[Wazuh] ${ruleDesc}` : `Wazuh Alert ${alertId}`;\nconst description = [\n  `Alert ID: ${alertId}`,\n  `Rule: ${ruleId} - ${ruleDesc}`,\n  `MITRE: ${mitreTechnique}`,\n  `Agent: ${raw.agent?.name ?? \"unknown\"}`,\n  `IOC: ${iocType} = ${iocValue ?? \"none\"}`,\n].join(\"\\n\");\n\nconst thehive_alert = {\n  title,\n  description,\n  type: \"wazuh\",\n  source: \"n8n-soar\",\n  sourceRef: String(alertId),\n  severity: 2,\n  tags: [\"wazuh\", \"n8n\", mitreTechnique],\n  observables,\n};\n\nreturn [\n  {\n    json: {\n      ...jsItem,\n      ioc_type: iocType,\n      ioc_value: iocValue,\n      mitre_technique: mitreTechnique,\n      observables,\n      thehive_alert,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -192
+      ],
+      "id": "195f0bc9-2cd1-4b13-81b4-c16bded82412",
+      "name": "Score & Build TheHive Alert",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://thehive:9000/api/v1/alert",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpMultipleHeadersAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.thehive_alert }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        -288
+      ],
+      "id": "0f28889c-0f69-4c5a-8418-b5464cfb2e59",
+      "name": "Create TheHive Alert",
+      "credentials": {
+        "httpMultipleHeadersAuth": {
+          "id": "JMwsmNVkGfRxyazn",
+          "name": "Multiple Headers Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "OTX Enrichment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OTX Enrichment": {
+      "main": [
+        [
+          {
+            "node": "AbuseIPDB Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AbuseIPDB Check": {
+      "main": [
+        [
+          {
+            "node": "Score & Build TheHive Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Score & Build TheHive Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score & Build TheHive Alert": {
+      "main": [
+        [
+          {
+            "node": "Create TheHive Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "65da9256-2b3f-44fa-b57c-e71b37a76dee",
+  "meta": {
+    "instanceId": "ddd4837431f02e6270aec5f033c4eaa4c39ba454960ae9ab47958fb323c375ed"
+  },
+  "nodeGroups": [],
+  "id": "3jRaxVBfovXGSLlH",
+  "tags": []
+}
