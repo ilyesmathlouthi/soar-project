@@ -14,3 +14,8 @@
 ## Limites connues
 - Licence Platinum d'essai TheHive à surveiller/renouveler.
 - Pas d'objets TTP dédiés (tags MITRE utilisés).
+
+## Preuves & Dépôt
+- Captures : `captures/Screenshot from 2026-12-30 12-58-30.png`, `captures/Screenshot from 2026-12-30 12-59-00.png`
+- Dossiers clés : `bpmn/`, `compose/`, `docs/`, `exports/`, `scripts/`, `traces/`, `workflows/`
+- Configuration exemple : `.env.example` (aucun secret en clair)
